@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cn-sherlock 报告 · {{ report.query }}</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --found-bg: #dcfce7;
+      --found-fg: #166534;
+      --cand-bg: #fef3c7;
+      --cand-fg: #92400e;
+      --manual-bg: #e0f2fe;
+      --manual-fg: #075985;
+      --none-bg: #f1f5f9;
+      --none-fg: #475569;
+      --err-bg: #fee2e2;
+      --err-fg: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 22px; font-weight: 700; }
+    .query-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 18px;
+      margin-left: 8px;
+    }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 16px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fcfdff;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .value { font-size: 24px; font-weight: 700; margin-top: 2px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .search-input, .select-input {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .card:hover { box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
+    .card.verified { border-color: #16a34a; background: #f0fdf4; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .site-name { font-size: 16px; font-weight: 600; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-found { background: var(--found-bg); color: var(--found-fg); }
+    .badge-candidate { background: var(--cand-bg); color: var(--cand-fg); }
+    .badge-manual_check { background: var(--manual-bg); color: var(--manual-fg); }
+    .badge-not_found { background: var(--none-bg); color: var(--none-fg); }
+    .badge-error { background: var(--err-bg); color: var(--err-fg); }
+    .msg { font-size: 13px; color: var(--muted); }
+    .cand-list { display: flex; flex-direction: column; gap: 8px; }
+    .cand {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #dbeafe;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .cand-body { min-width: 0; flex: 1; }
+    .cand-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .cand-title:hover { text-decoration: underline; }
+    .cand-bio { font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-word; }
+    .cand-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; font-size: 11px; color: #334155; }
+    .kw-hit { background: #fef08a; color: #854d0e; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+    .card-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-link {
+      font-size: 12px;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #fff;
+    }
+    .btn-link:hover { border-color: var(--accent); color: var(--accent); }
+    .check-label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-row">
+        <h1>cn-sherlock 查重与自查报告 <span class="query-pill">{{ report.query }}</span></h1>
+        <span style="font-size:12px;color:var(--muted);">离线单文件报告 · 仅聚合公开信息</span>
+      </div>
+      <div class="meta">
+        <span>生成时间：{{ report.generated_at }}</span>
+        <span>检测站点：{{ report.total_sites }} 个</span>
+        {% if report.keywords %}
+        <span>消歧关键词：{{ report.keywords | join('、') }}</span>
+        {% endif %}
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">已占用（直连命中）</div><div class="value" style="color:var(--found-fg);">{{ report.summary.found }}</div></div>
+        <div class="kpi"><div class="label">疑似重名（搜索线索）</div><div class="value" style="color:var(--cand-fg);">{{ report.summary.candidate }}</div></div>
+        <div class="kpi"><div class="label">需人工确认</div><div class="value" style="color:var(--manual-fg);">{{ report.summary.manual_check }}</div></div>
+        <div class="kpi"><div class="label">未发现</div><div class="value" style="color:var(--none-fg);">{{ report.summary.not_found }}</div></div>
+        <div class="kpi"><div class="label">请求异常</div><div class="value" style="color:var(--err-fg);">{{ report.summary.error }}</div></div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs" id="statusTabs">
+        <button class="tab-btn active" data-status="all">全部 ({{ report.total_sites }})</button>
+        <button class="tab-btn" data-status="found">已占用 ({{ report.summary.found }})</button>
+        <button class="tab-btn" data-status="candidate">疑似重名 ({{ report.summary.candidate }})</button>
+        <button class="tab-btn" data-status="manual_check">需人工确认 ({{ report.summary.manual_check }})</button>
+        <button class="tab-btn" data-status="not_found">未发现 ({{ report.summary.not_found }})</button>
+      </div>
+      <div class="controls">
+        <select id="trackFilter" class="select-input">
+          <option value="all">全部轨道</option>
+          <option value="direct">轨道 A：公开直连</option>
+          <option value="search">轨道 B：搜索聚合</option>
+        </select>
+        <input id="textFilter" class="search-input" type="search" placeholder="筛选平台名称或简介..." />
+      </div>
+    </div>
+
+    <div class="grid" id="cardGrid">
+      {% for r in report.results %}
+      <article class="card"
+               data-status="{{ r.status.value }}"
+               data-track="{{ r.track.value }}"
+               data-search="{{ (r.site_name ~ ' ' ~ r.category ~ ' ' ~ r.message ~ ' ' ~ (r.candidates | map(attribute='display_name') | join(' ')) ~ ' ' ~ (r.candidates | map(attribute='bio') | join(' '))) | lower }}">
+        <div class="card-head">
+          <div>
+            <div class="site-name">{{ r.site_name }}</div>
+            <div class="tags">
+              <span class="tag">{{ r.category }}</span>
+              <span class="tag">{{ '轨道 A · 直连' if r.track.value == 'direct' else '轨道 B · 搜索聚合' }}</span>
+              <span class="tag">{{ r.elapsed_ms }} ms</span>
+            </div>
+          </div>
+          <span class="badge badge-{{ r.status.value }}">{{ status_labels[r.status.value] }}</span>
+        </div>
+
+        <div class="msg">{{ r.message }}</div>
+
+        {% if r.candidates %}
+        <div class="cand-list">
+          {% for c in r.candidates %}
+          <div class="cand">
+            {% if c.avatar_url %}
+            <img class="avatar" src="{{ c.avatar_url }}" alt="avatar" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+            {% else %}
+            <div class="avatar">{{ (c.display_name or r.site_name)[:1] }}</div>
+            {% endif %}
+            <div class="cand-body">
+              <a class="cand-title" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.display_name }}</a>
+              {% if c.bio %}
+              <div class="cand-bio">{{ c.bio }}</div>
+              {% endif %}
+              <div class="cand-meta">
+                <span>匹配度：{{ '%.0f' | format(c.match_score) }}%</span>
+                {% for kw in c.matched_keywords %}
+                <span class="kw-hit">命中：{{ kw }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-foot">
+          <div class="actions">
+            {% if r.profile_url %}
+            <a class="btn-link" href="{{ r.profile_url }}" target="_blank" rel="noopener noreferrer">打开主页 ↗</a>
+            {% endif %}
+            {% if r.manual_search_url %}
+            <a class="btn-link" href="{{ r.manual_search_url }}" target="_blank" rel="noopener noreferrer">官方搜索复核 ↗</a>
+            {% endif %}
+          </div>
+          <label class="check-label">
+            <input type="checkbox" onchange="this.closest('.card').classList.toggle('verified', this.checked)" />
+            已核验
+          </label>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <footer>
+      Generated by <strong>cn-sherlock</strong> · 仅用于个人隐私自查、品牌/ID 查重及合法公开信息核验。
+    </footer>
+  </div>
+
+  <script>
+    let currentStatus = "all";
+    const tabs = document.querySelectorAll("#statusTabs .tab-btn");
+    const trackFilter = document.getElementById("trackFilter");
+    const textFilter = document.getElementById("textFilter");
+    const cards = document.querySelectorAll("#cardGrid .card");
+
+    function applyFilters() {
+      const track = trackFilter.value;
+      const q = (textFilter.value || "").trim().toLowerCase();
+      cards.forEach(card => {
+        const matchStatus = currentStatus === "all" || card.dataset.status === currentStatus;
+        const matchTrack = track === "all" || card.dataset.track === track;
+        const matchText = !q || (card.dataset.search || "").includes(q);
+        card.style.display = (matchStatus && matchTrack && matchText) ? "flex" : "none";
+      });
+    }
+
+    tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabs.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentStatus = btn.dataset.status;
+        applyFilters();
+      });
+    });
+    trackFilter.addEventListener("change", applyFilters);
+    textFilter.addEventListener("input", applyFilters);
+  </script>
+</body>
+</html>

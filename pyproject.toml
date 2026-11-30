@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cn-sherlock"
+version = "0.1.0"
+description = "面向中国大陆社交与技术平台的开源品牌/ID查重与隐私自查工具（混合检索引擎：公开直连探测 + 搜索引擎聚合）"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "cn-sherlock contributors" }
+]
+keywords = ["osint", "username", "brand-check", "privacy", "china", "sherlock"]
+dependencies = [
+  "beautifulsoup4>=4.12.3",
+  "httpx>=0.27.0",
+  "jinja2>=3.1.4",
+  "pydantic>=2.7.0",
+  "pyyaml>=6.0.1",
+  "rich>=13.7.0",
+  "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2.0",
+  "pytest-asyncio>=0.23.7",
+  "respx>=0.21.1",
+]
+
+[project.scripts]
+cnsherlock = "cnsherlock.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cnsherlock"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

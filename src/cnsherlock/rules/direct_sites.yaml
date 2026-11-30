@@ -1,0 +1,125 @@
+# 轨道 A（Direct）：支持公开主页 URL 直连探测的站点规则
+# 贡献新站点时，只需按此格式添加条目并运行 `cnsherlock validate` 校验。
+
+sites:
+  - id: gitee
+    name: Gitee 码云
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://gitee.com/{query}"
+    manual_search_url: "https://search.gitee.com/?q={query_quoted}&type=user"
+    error_type: status_code
+    not_found_indicators:
+      - "你所访问的页面不存在"
+      - "404 Not Found"
+    notes: "国内主流代码托管平台，URL 为英文/数字 ID"
+
+  - id: github
+    name: GitHub
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://github.com/{query}"
+    manual_search_url: "https://github.com/search?q={query_quoted}&type=users"
+    error_type: status_code
+    not_found_indicators:
+      - "This is not the web page you are looking for"
+    notes: "全球代码托管平台，常用于开发者 ID 跨平台比对"
+
+  - id: v2ex
+    name: V2EX
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://www.v2ex.com/member/{query}"
+    manual_search_url: "https://www.google.com/search?q=site:v2ex.com/member+{query_quoted}"
+    error_type: status_code
+    not_found_indicators:
+      - "Member Not Found"
+      - "找不到该用户"
+    notes: "知名中文技术与创意社区"
+
+  - id: csdn
+    name: CSDN 博客
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://blog.csdn.net/{query}"
+    manual_search_url: "https://so.csdn.net/so/search?q={query_quoted}&t=user"
+    error_type: status_code
+    not_found_indicators:
+      - "您访问的页面不存在"
+      - "404很抱歉"
+    login_wall_indicators:
+      - "passport.csdn.net/login"
+    notes: "国内老牌技术博客社区"
+
+  - id: cnblogs
+    name: 博客园
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://www.cnblogs.com/{query}/"
+    manual_search_url: "https://zzk.cnblogs.com/s?w={query_quoted}"
+    error_type: status_code
+    not_found_indicators:
+      - "抱歉！您访问的资源不存在"
+      - "404. 抱歉"
+    notes: "国内开发者技术博客平台"
+
+  - id: segmentfault
+    name: SegmentFault 思否
+    category: 开发者社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://segmentfault.com/u/{query}"
+    manual_search_url: "https://segmentfault.com/search?q={query_quoted}&type=user"
+    error_type: status_code
+    not_found_indicators:
+      - "页面不存在"
+    notes: "中文技术问答社区"
+
+  - id: zhihu_direct
+    name: 知乎（个性域名）
+    category: 问答与内容
+    track: direct
+    supports_chinese: false
+    url_template: "https://www.zhihu.com/people/{query}"
+    manual_search_url: "https://www.zhihu.com/search?type=people&q={query_quoted}"
+    error_type: status_code
+    not_found_indicators:
+      - "你似乎来到了没有知识存在的荒原"
+    login_wall_indicators:
+      - "zhihu.com/signin"
+      - "安全验证"
+      - "unhuman"
+    notes: "知乎英文个性域名直连；若遇登录墙将自动降级为人工核验"
+
+  - id: douban_direct
+    name: 豆瓣（个性域名）
+    category: 兴趣社区
+    track: direct
+    supports_chinese: false
+    url_template: "https://www.douban.com/people/{query}/"
+    manual_search_url: "https://www.douban.com/search?cat=1005&q={query_quoted}"
+    error_type: status_code
+    not_found_indicators:
+      - "页面不存在"
+      - "你想访问的页面不存在"
+    login_wall_indicators:
+      - "sec.douban.com"
+      - "accounts.douban.com/passport/login"
+    notes: "豆瓣用户个性域名直连"
+
+  - id: pypi
+    name: PyPI（包名/品牌查重）
+    category: 开发者与品牌资产
+    track: direct
+    supports_chinese: false
+    url_template: "https://pypi.org/project/{query}/"
+    manual_search_url: "https://pypi.org/search/?q={query_quoted}"
+    error_type: status_code
+    not_found_indicators:
+      - "We looked everywhere but couldn't find this page"
+    notes: "检查品牌名或项目名在 Python 包仓库中是否已被占用"

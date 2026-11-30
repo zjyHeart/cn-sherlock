@@ -1,0 +1,93 @@
+# 轨道 B（Search）：面向强登录墙或纯数字 UID 的主流平台
+# 通过搜索引擎公开索引聚合线索，并提供官方站内直达搜索链接，不绕过任何登录墙或验证码。
+
+sites:
+  - id: xiaohongshu
+    name: 小红书
+    category: 主流社交
+    track: search
+    supports_chinese: true
+    dork_query: 'site:xiaohongshu.com/user/profile "{query}"'
+    manual_search_url: "https://www.xiaohongshu.com/search_result?keyword={query_quoted}&type=54"
+    notes: "强登录墙平台，通过公开搜索索引聚合主页线索并支持一键跳转官方搜索"
+
+  - id: weibo
+    name: 新浪微博
+    category: 主流社交
+    track: search
+    supports_chinese: true
+    dork_query: 'site:weibo.com "{query}"'
+    manual_search_url: "https://s.weibo.com/user?q={query_quoted}"
+    notes: "支持中文昵称检索，结果中可核对官方微博找人页"
+
+  - id: bilibili
+    name: 哔哩哔哩 (B站)
+    category: 影音娱乐
+    track: search
+    supports_chinese: true
+    dork_query: 'site:space.bilibili.com "{query}"'
+    manual_search_url: "https://search.bilibili.com/upuser?keyword={query_quoted}"
+    notes: "B站个人空间使用纯数字 UID，适合通过搜索索引与官方 UP 主搜索页核验"
+
+  - id: douyin
+    name: 抖音
+    category: 影音娱乐
+    track: search
+    supports_chinese: true
+    dork_query: 'site:douyin.com/user "{query}"'
+    manual_search_url: "https://www.douyin.com/search/{query_quoted}?type=user"
+    notes: "强风控平台，仅聚合搜索引擎已收录的公开主页"
+
+  - id: wechat_mp
+    name: 微信公众号
+    category: 主流社交
+    track: search
+    supports_chinese: true
+    dork_query: 'site:mp.weixin.qq.com "{query}"'
+    manual_search_url: "https://weixin.sogou.com/weixin?type=1&query={query_quoted}"
+    notes: "用于品牌名/公众号名称查重，附带搜狗微信官方公众号搜索直达链接"
+
+  - id: kuaishou
+    name: 快手
+    category: 影音娱乐
+    track: search
+    supports_chinese: true
+    dork_query: 'site:kuaishou.com/profile "{query}"'
+    manual_search_url: "https://www.kuaishou.com/search/author?searchKey={query_quoted}"
+    notes: "短视频平台作者检索"
+
+  - id: juejin
+    name: 稀土掘金
+    category: 开发者社区
+    track: search
+    supports_chinese: true
+    dork_query: 'site:juejin.cn/user "{query}"'
+    manual_search_url: "https://juejin.cn/search?query={query_quoted}&type=1"
+    notes: "掘金用户主页采用数字 ID，适合按昵称检索"
+
+  - id: zhihu_search
+    name: 知乎（昵称检索）
+    category: 问答与内容
+    track: search
+    supports_chinese: true
+    dork_query: 'site:zhihu.com/people "{query}"'
+    manual_search_url: "https://www.zhihu.com/search?type=people&q={query_quoted}"
+    notes: "补充知乎中文昵称检索，与直连规则互补"
+
+  - id: sspai
+    name: 少数派
+    category: 问答与内容
+    track: search
+    supports_chinese: true
+    dork_query: 'site:sspai.com/u "{query}"'
+    manual_search_url: "https://sspai.com/search/user/{query_quoted}"
+    notes: "数字生活与效率工具内容社区"
+
+  - id: jianshu
+    name: 简书
+    category: 问答与内容
+    track: search
+    supports_chinese: true
+    dork_query: 'site:jianshu.com/u "{query}"'
+    manual_search_url: "https://www.jianshu.com/search?q={query_quoted}&type=user"
+    notes: "简书个人主页为随机短哈希 ID，通过搜索聚合定位"
