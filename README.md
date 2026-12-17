@@ -23,7 +23,24 @@
 cd cn-sherlock
 uv venv
 uv pip install -e ".[dev]"
+uv run --no-sync cnsherlock
 ```
+
+在终端直接运行 `cnsherlock` 打开菜单。默认模式会直连支持该名称的平台。选择“仅生成本地复核清单”可离线生成搜索轨道的官方链接，选择第三项会额外将查询词发给 Bing。
+
+菜单生成的报告保存在 `reports/`，文件名使用时间戳。扫描时按 Ctrl+C 会保存已完成的结果，报告标有“已中断”，退出码为 130。
+
+报告支持切换卡片、表格和深色模式。关闭前点击“导出核验进度”，保存包含勾选状态和备注的 JSON。下次打开同一份 HTML，点击“导入进度”恢复记录。
+
+### 本机网页和独立程序
+
+运行 `cnsherlock web` 打开浏览器，按 Ctrl+C 退出。网页仅监听 127.0.0.1，默认离线生成复核清单。勾选保存后，首页可以重新打开或逐条移除报告。历史保存在配置文件同目录的 history.sqlite3 中。核验进度需单独导出。
+
+报告页可下载原始 HTML、导出只含状态计数的脱敏文本，或通过浏览器打印将当前筛选结果和备注保存为 PDF。
+
+从 GitHub Actions 的 Tests 构建下载对应平台的压缩包，解压 ZIP 和其中的 desktop.tar.gz，启动 cnsherlock 即可打开网页。独立程序也支持 CLI 子命令。
+
+运行 `cnsherlock doctor` 检查环境。可在 ~/.cnsherlock/config.yaml 中配置 report_dir（自动报告目录，相对配置文件解析）、timeout（秒）和 port（0 表示自动分配），或用 CNSHERLOCK_CONFIG 指定配置路径。
 
 ### 常用命令
 

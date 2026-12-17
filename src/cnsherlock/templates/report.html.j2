@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>cn-sherlock 报告 · {{ report.query }}</title>
   <style>
@@ -62,7 +63,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
-      background: #fcfdff;
+      background: var(--bg);
     }
     .kpi .label { font-size: 12px; color: var(--muted); }
     .kpi .value { font-size: 24px; font-weight: 700; margin-top: 2px; }
@@ -98,7 +99,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%,330px), 1fr));
       gap: 14px;
     }
     .card {
@@ -112,7 +113,7 @@
       transition: box-shadow 0.15s ease;
     }
     .card:hover { box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
-    .card.verified { border-color: #16a34a; background: #f0fdf4; }
+    .card.verified { border-color: #16a34a; box-shadow: inset 3px 0 #16a34a; }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .site-name { font-size: 16px; font-weight: 600; }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
@@ -141,7 +142,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
-      background: #f8fafc;
+      background: var(--bg);
       display: flex;
       gap: 10px;
       align-items: flex-start;
@@ -170,7 +171,7 @@
     }
     .cand-title:hover { text-decoration: underline; }
     .cand-bio { font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-word; }
-    .cand-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; font-size: 11px; color: #334155; }
+    .cand-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; font-size: 11px; color: var(--muted); }
     .kw-hit { background: #fef08a; color: #854d0e; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
     .card-foot {
       margin-top: auto;
@@ -190,22 +191,76 @@
       border-radius: 6px;
       border: 1px solid var(--border);
       color: var(--text);
-      background: #fff;
+      background: var(--card);
     }
     .btn-link:hover { border-color: var(--accent); color: var(--accent); }
     .check-label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
     footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 32px; }
+    :root.dark {
+      color-scheme: dark;
+      --bg: #101828; --card: #182438; --text: #eef3fa; --border: #35455d;
+      --accent: #96c3ff; --muted: #bdcbe0;
+      --found-fg: #82e8ba; --found-bg: #134539;
+      --cand-fg: #ffdb87; --cand-bg: #533815;
+      --manual-fg: #9cdbff; --manual-bg: #123956;
+      --none-fg: #c0cee0; --none-bg: #344155;
+      --err-fg: #ffabb3; --err-bg: #602732;
+    }
+    .dark .tab-btn.active { color: var(--bg); }
+    .tag { background: var(--none-bg); color: var(--none-fg); }
+    .query-pill, .avatar { background: var(--manual-bg); color: var(--manual-fg); }
+    body { overflow-wrap: anywhere; }
+    .controls, .review { align-items: center; }
+    .review { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; font-size: 13px; }
+    progress { width: 115px; accent-color: var(--accent); }
+    .note { resize: vertical; width: 100%; font: inherit; font-size: 13px; }
+    [hidden] { display: none !important; }
+    #notice { color: var(--muted); }
+    .rows { display: block; }
+    .rows .card, .row-head {
+      display: grid; grid-template-columns: 1.2fr 1.6fr 1fr 1.25fr;
+      border-radius: 0; align-items: center; gap: 14px; padding: 12px;
+    }
+    .row-head { color: var(--muted); font-size: 13px; }
+    .rows .card-head, .rows .card-foot { flex-direction: column; align-items: start; }
+    .rows .card-foot { border: 0; margin: 0; padding: 0; }
+    .rows .cand-list { display: none; }
+    @media (max-width: 760px) {
+      .container { padding: 12px; }
+      header, .card { padding: 14px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .kpi { padding: 8px; }
+      .rows .card { grid-template-columns: 1fr 1fr; }
+      .row-head { display: none; }
+      .card-head { flex-wrap: wrap; }
+      .search-input, .select-input { max-width: 100%; min-width: 0; }
+    }
+    .print-note { display: none; }
+    @media print {
+      .toolbar, .review, .title-row button, .actions, .note, .row-head, #home { display: none !important; }
+      .print-note { display: block; white-space: pre-wrap; }
+      .grid, .rows .card, .rows .cand-list { display: block; }
+      .card { break-inside: avoid; margin: 10px 0; }
+      * { background: white !important; color: black !important; box-shadow: none !important; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
+      <a id="home" hidden href="/">返回本机首页</a>
       <div class="title-row">
         <h1>cn-sherlock 查重与自查报告 <span class="query-pill">{{ report.query }}</span></h1>
-        <span style="font-size:12px;color:var(--muted);">离线单文件报告 · 仅聚合公开信息</span>
+        <div class="actions">
+          <button class="tab-btn" id="download">下载 HTML</button>
+          <button class="tab-btn" id="summary">导出脱敏汇总</button>
+          <button class="tab-btn" onclick="window.print()">打印 / PDF</button>
+          <button class="tab-btn" id="theme">深色模式</button>
+        </div>
       </div>
       <div class="meta">
         <span>生成时间：{{ report.generated_at }}</span>
+        {% if report.interrupted %}<strong class="badge badge-error">已中断 · 仅展示完成项</strong>{% endif %}
         <span>检测站点：{{ report.total_sites }} 个</span>
         {% if report.keywords %}
         <span>消歧关键词：{{ report.keywords | join('、') }}</span>
@@ -218,6 +273,13 @@
         <div class="kpi"><div class="label">未发现</div><div class="value" style="color:var(--none-fg);">{{ report.summary.not_found }}</div></div>
         <div class="kpi"><div class="label">请求异常</div><div class="value" style="color:var(--err-fg);">{{ report.summary.error }}</div></div>
       </div>
+      <div class="review">
+        <span id="count"></span><progress id="progress" aria-label="核验进度"></progress>
+        <button class="tab-btn active" id="save">导出核验进度</button>
+        <button class="tab-btn" id="restore">导入进度</button>
+        <input type="file" id="file" accept=".json" hidden />
+        <span id="notice" role="status">关闭前请导出备注与核验状态</span>
+      </div>
     </header>
 
     <div class="toolbar">
@@ -227,8 +289,11 @@
         <button class="tab-btn" data-status="candidate">疑似重名 ({{ report.summary.candidate }})</button>
         <button class="tab-btn" data-status="manual_check">需人工确认 ({{ report.summary.manual_check }})</button>
         <button class="tab-btn" data-status="not_found">未发现 ({{ report.summary.not_found }})</button>
+        <button class="tab-btn" data-status="error">异常 ({{ report.summary.error }})</button>
       </div>
       <div class="controls">
+        <button class="tab-btn" id="view">表格视图</button>
+        <label class="check-label"><input type="checkbox" id="pending" />仅待核验</label>
         <select id="trackFilter" class="select-input">
           <option value="all">全部轨道</option>
           <option value="direct">轨道 A：公开直连</option>
@@ -238,10 +303,11 @@
       </div>
     </div>
 
-    <div class="grid" id="cardGrid">
+    <div class="row-head" id="head" hidden><span>平台与状态</span><span>判断依据</span><span>备注</span><span>核验操作</span></div>
+    <div class="grid" id="cardGrid" data-report="{{ report_id }}">
       {% for r in report.results %}
       <article class="card"
-               data-status="{{ r.status.value }}"
+               data-site="{{ r.site_id }}" data-status="{{ r.status.value }}"
                data-track="{{ r.track.value }}"
                data-search="{{ (r.site_name ~ ' ' ~ r.category ~ ' ' ~ r.message ~ ' ' ~ (r.candidates | map(attribute='display_name') | join(' ')) ~ ' ' ~ (r.candidates | map(attribute='bio') | join(' '))) | lower }}">
         <div class="card-head">
@@ -256,7 +322,7 @@
           <span class="badge badge-{{ r.status.value }}">{{ status_labels[r.status.value] }}</span>
         </div>
 
-        <div class="msg">{{ r.message }}</div>
+        <div class="msg"><strong>判断依据</strong> · {{ r.message }}</div>
 
         {% if r.candidates %}
         <div class="cand-list">
@@ -269,7 +335,7 @@
               <div class="cand-bio">{{ c.bio }}</div>
               {% endif %}
               <div class="cand-meta">
-                <span>匹配度：{{ '%.0f' | format(c.match_score) }}%</span>
+                <span>匹配分：{{ '%.0f' | format(c.match_score) }} / 100</span>
                 {% for kw in c.matched_keywords %}
                 <span class="kw-hit">命中：{{ kw }}</span>
                 {% endfor %}
@@ -280,6 +346,8 @@
         </div>
         {% endif %}
 
+        <textarea class="note search-input" rows="2" placeholder="添加核验备注" aria-label="{{ r.site_name }} 备注"></textarea>
+        <div class="print-note"></div>
         <div class="card-foot">
           <div class="actions">
             {% if r.profile_url is web_url %}
@@ -290,7 +358,7 @@
             {% endif %}
           </div>
           <label class="check-label">
-            <input type="checkbox" onchange="this.closest('.card').classList.toggle('verified', this.checked)" />
+            <input type="checkbox" class="verified-input" />
             已核验
           </label>
         </div>
@@ -298,6 +366,7 @@
       {% endfor %}
     </div>
 
+    <p id="empty" hidden>没有符合条件的结果，请调整筛选。</p>
     <footer>
       Generated by <strong>cn-sherlock</strong> · 仅用于个人隐私自查、品牌/ID 查重及合法公开信息核验。
     </footer>
@@ -310,15 +379,34 @@
     const textFilter = document.getElementById("textFilter");
     const cards = document.querySelectorAll("#cardGrid .card");
 
+    const byId = id => document.getElementById(id);
+    const grid = byId("cardGrid");
+    const reviews = Array.from(cards, card => ({
+      card,
+      site: card.dataset.site,
+      check: card.querySelector(".verified-input"),
+      note: card.querySelector(".note"),
+    }));
+    let dirty = false;
+
     function applyFilters() {
       const track = trackFilter.value;
       const q = (textFilter.value || "").trim().toLowerCase();
-      cards.forEach(card => {
+      let verified = 0;
+      let visible = 0;
+      reviews.forEach(({card, check}) => {
+        card.classList.toggle("verified", check.checked);
+        if (check.checked) verified++;
         const matchStatus = currentStatus === "all" || card.dataset.status === currentStatus;
         const matchTrack = track === "all" || card.dataset.track === track;
         const matchText = !q || (card.dataset.search || "").includes(q);
-        card.style.display = (matchStatus && matchTrack && matchText) ? "flex" : "none";
+        card.hidden = !(matchStatus && matchTrack && matchText) || (byId("pending").checked && check.checked);
+        if (!card.hidden) visible++;
       });
+      byId("empty").hidden = visible > 0;
+      byId("count").textContent = "已核验 " + verified + " / " + cards.length;
+      byId("progress").max = cards.length || 1;
+      byId("progress").value = verified;
     }
 
     tabs.forEach(btn => {
@@ -331,6 +419,71 @@
     });
     trackFilter.addEventListener("change", applyFilters);
     textFilter.addEventListener("input", applyFilters);
+    byId("pending").onchange = applyFilters;
+    byId("view").onclick = event => {
+      const rows = grid.classList.toggle("rows");
+      byId("head").hidden = !rows;
+      event.target.textContent = rows ? "卡片视图" : "表格视图";
+    };
+    byId("theme").onclick = event => {
+      const dark = document.documentElement.classList.toggle("dark");
+      event.target.textContent = dark ? "浅色模式" : "深色模式";
+    };
+    grid.oninput = event => {
+      dirty = true;
+      byId("notice").textContent = "有未导出的更改";
+      if (event.target.type === "checkbox") applyFilters();
+    };
+    const original = "<!doctype html>" + document.documentElement.outerHTML;
+    byId("home").hidden = location.hostname !== "127.0.0.1";
+    window.onbeforeprint = () => {
+      for (const {card, note} of reviews) card.querySelector(".print-note").textContent = note.value;
+    };
+    function download(name, content, type) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([content], {type}));
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+    byId("summary").onclick = () => {
+      const lines = ["cn-sherlock · 脱敏汇总", {% if report.interrupted %}"仅含已完成项",{% endif %}
+        ...Array.from(document.querySelectorAll(".kpi"), item => item.querySelector(".label").textContent + "  " + item.querySelector(".value").textContent)];
+      download("summary.txt", lines.join("\n"), "text/plain;charset=utf-8");
+    };
+    byId("download").onclick = () => download("report.html", original, "text/html;charset=utf-8");
+    byId("save").onclick = () => {
+      const items = reviews.map(({site, check, note}) => ({site, verified: check.checked, note: note.value}));
+      const json = JSON.stringify({report: grid.dataset.report, items});
+      download("review-" + grid.dataset.report.slice(0, 10) + ".json", json, "application/json");
+      dirty = false;
+      byId("notice").textContent = "已请求下载，请保留 JSON 文件";
+    };
+    byId("restore").onclick = () => byId("file").click();
+    byId("file").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      event.target.value = "";
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.report !== grid.dataset.report || !Array.isArray(data.items) ||
+            data.items.length !== reviews.length || !data.items.every((item, i) =>
+              item.site === reviews[i].site && typeof item.verified === "boolean" && typeof item.note === "string")) {
+          throw new Error("Invalid progress");
+        }
+        if (dirty && !confirm("导入会覆盖当前未导出的核验状态和备注，继续吗？")) return;
+        reviews.forEach(({check, note}, i) => {
+          check.checked = data.items[i].verified;
+          note.value = data.items[i].note;
+        });
+        dirty = false;
+        applyFilters();
+        byId("notice").textContent = "已恢复核验进度";
+      } catch {
+        byId("notice").textContent = "导入失败，请选择这份报告导出的进度文件";
+      }
+    };
+    applyFilters();
   </script>
 </body>
 </html>

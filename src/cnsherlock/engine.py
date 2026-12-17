@@ -44,7 +44,7 @@ class ScanEngine:
         # 搜索引擎轨道严格串行 + 温和间隔，避免触发搜索引擎限流
         search_lock = asyncio.Lock()
 
-        async def _run_one(active_client: httpx.AsyncClient, rule: SiteRule) -> CheckResult:
+        async def _probe(active_client: httpx.AsyncClient, rule: SiteRule) -> CheckResult:
             if rule.track == TrackType.DIRECT:
                 async with direct_sem:
                     res = await probe_direct(active_client, rule, query, keywords=keywords)
@@ -60,6 +60,18 @@ class ScanEngine:
                     )
                     if self.enable_live_search and self.search_delay > 0:
                         await asyncio.sleep(self.search_delay)
+            return res
+
+        async def _run_one(active_client: httpx.AsyncClient, rule: SiteRule) -> CheckResult:
+            try:
+                res = await _probe(active_client, rule)
+            except Exception as exc:
+                # 隔离规则和解析异常，避免把请求参数写入错误信息。
+                res = CheckResult(
+                    site_id=rule.id, site_name=rule.name, category=rule.category,
+                    track=rule.track, query=query, status=CheckStatus.ERROR,
+                    message=f"站点处理失败（{type(exc).__name__}），请检查规则或稍后重试",
+                )
             if on_result:
                 on_result(res)
             return res
@@ -76,24 +88,28 @@ class ScanEngine:
             async with httpx.AsyncClient(**client_kwargs) as managed_client:
                 results = await asyncio.gather(*[_run_one(managed_client, rule) for rule in rules])
 
-        # 按重要程度排序：已占用 > 疑似重名 > 需人工确认 > 未发现 > 异常
-        order = {
-            CheckStatus.FOUND: 0,
-            CheckStatus.CANDIDATE: 1,
-            CheckStatus.MANUAL_CHECK: 2,
-            CheckStatus.NOT_FOUND: 3,
-            CheckStatus.ERROR: 4,
-        }
-        sorted_results = sorted(results, key=lambda r: (order[r.status], -r.confidence, r.site_name))
+        return build_report(query, results, keywords)
 
-        counts = Counter(r.status.value for r in sorted_results)
-        summary = {status.value: counts.get(status.value, 0) for status in CheckStatus}
 
-        return ScanReport(
-            query=query,
-            keywords=keywords or [],
-            generated_at=datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
-            total_sites=len(sorted_results),
-            summary=summary,
-            results=sorted_results,
-        )
+def build_report(query: str, results: list[CheckResult], keywords: list[str] | None) -> ScanReport:
+    # 按重要程度排序：已占用 > 疑似重名 > 需人工确认 > 未发现 > 异常
+    order = {
+        CheckStatus.FOUND: 0,
+        CheckStatus.CANDIDATE: 1,
+        CheckStatus.MANUAL_CHECK: 2,
+        CheckStatus.NOT_FOUND: 3,
+        CheckStatus.ERROR: 4,
+    }
+    sorted_results = sorted(results, key=lambda r: (order[r.status], -r.confidence, r.site_name))
+
+    counts = Counter(r.status.value for r in sorted_results)
+    summary = {status.value: counts.get(status.value, 0) for status in CheckStatus}
+
+    return ScanReport(
+        query=query,
+        keywords=keywords or [],
+        generated_at=datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
+        total_sites=len(sorted_results),
+        summary=summary,
+        results=sorted_results,
+    )

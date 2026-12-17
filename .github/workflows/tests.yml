@@ -1,0 +1,46 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install '.[dev]'
+      - run: python -m pytest -q
+      - run: cnsherlock validate
+  desktop:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . pyinstaller
+      - run: python -m PyInstaller --onefile --name cnsherlock --collect-data cnsherlock desktop.py
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          ./dist/cnsherlock doctor
+          ./dist/cnsherlock check demo --track search --no-live-search --html sample.html
+          test -s sample.html
+          tar -czf desktop.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cnsherlock-${{ runner.os }}-${{ runner.arch }}
+          path: desktop.tar.gz

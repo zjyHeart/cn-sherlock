@@ -88,6 +88,7 @@ class ScanReport(BaseModel):
     query: str
     keywords: list[str] = Field(default_factory=list)
     generated_at: str
+    interrupted: bool = False
     total_sites: int
     summary: dict[str, int]
     results: list[CheckResult]
