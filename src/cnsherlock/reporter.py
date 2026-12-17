@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -104,6 +105,7 @@ def export_html(report: ScanReport, output_path: Path) -> Path:
     template = env.get_template("report.html.j2")
     html = template.render(
         report=report,
+        report_id=sha256(report.model_dump_json().encode("utf-8")).hexdigest(),
         status_labels={k.value: v for k, v in STATUS_LABELS.items()},
         CheckStatus=CheckStatus,
     )

@@ -140,3 +140,14 @@ async def test_missing_title_does_not_score_query_as_name(extract):
     assert result.status == CheckStatus.FOUND
     assert result.candidates[0].display_name == ""
     assert result.confidence == 55
+
+
+async def test_rule_failure_isolated():
+    rules = load_rules(tracks=[TrackType.DIRECT])[:2]
+    rules[0].url_template = "https://example.org/{unknown}"
+    transport = httpx.MockTransport(lambda request: httpx.Response(404))
+    completed = []
+    async with httpx.AsyncClient(transport=transport) as client:
+        report = await ScanEngine().scan("demo", rules, client=client, on_result=completed.append)
+    assert len(completed) == 2
+    assert report.summary["error"] == report.summary["not_found"] == 1
