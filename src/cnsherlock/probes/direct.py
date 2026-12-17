@@ -26,9 +26,8 @@ def build_manual_search_url(rule: SiteRule, query: str) -> str | None:
     return rule.manual_search_url.format(query=query, query_quoted=quote(query))
 
 
-def _extract_page_metadata(html: str, fallback_name: str) -> tuple[str, str, str]:
+def _extract_page_metadata(soup: BeautifulSoup) -> tuple[str, str, str]:
     """从公开 HTML 页面中提取标题、简介与头像（基于标准 title / OpenGraph meta）。"""
-    soup = BeautifulSoup(html, "html.parser")
 
     def meta_content(attr: str, val: str) -> str:
         tag = soup.find("meta", attrs={attr: val})
@@ -39,8 +38,6 @@ def _extract_page_metadata(html: str, fallback_name: str) -> tuple[str, str, str
     title = meta_content("property", "og:title")
     if not title and soup.title and soup.title.string:
         title = soup.title.string.strip()
-    if not title:
-        title = fallback_name
 
     bio = meta_content("property", "og:description") or meta_content("name", "description")
     avatar = meta_content("property", "og:image") or meta_content("name", "twitter:image")
@@ -197,9 +194,16 @@ async def probe_direct(
             )
 
     # 3. 命中逻辑
-    is_hit = 200 <= resp.status_code < 300
-    if is_hit and rule.found_indicators:
-        is_hit = any(ind in body for ind in rule.found_indicators)
+    title, bio, avatar = "", "", ""
+    is_hit = 200 <= resp.status_code < 300 and bool(body.strip())
+    if is_hit:
+        soup = BeautifulSoup(body, "html.parser")
+        if rule.extract_bio_meta:
+            title, bio, avatar = _extract_page_metadata(soup)
+        if rule.found_indicators:
+            is_hit = any(ind and ind in body for ind in rule.found_indicators)
+        else:
+            is_hit = bool(title or bio or soup.get_text(strip=True))
 
     if not is_hit:
         return CheckResult(
@@ -212,12 +216,9 @@ async def probe_direct(
             profile_url=profile_url,
             manual_search_url=manual_url,
             elapsed_ms=elapsed_ms,
-            message=f"返回状态码 {resp.status_code}，无法自动确认",
+            message=f"HTTP {resp.status_code}，缺少有效主页信息，请人工核验",
         )
 
-    title, bio, avatar = (
-        _extract_page_metadata(body, query) if rule.extract_bio_meta else (query, "", "")
-    )
     candidate = AccountCandidate(
         display_name=title,
         url=final_url,

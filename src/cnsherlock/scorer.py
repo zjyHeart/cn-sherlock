@@ -51,7 +51,7 @@ def score_candidate(
         else:
             ratio = SequenceMatcher(None, q, name).ratio()
             score += round(ratio * 28.0, 1)
-    elif q and q in url:
+    elif not is_direct_hit and q and q in url:
         score += 25.0
 
     if q and q in bio:

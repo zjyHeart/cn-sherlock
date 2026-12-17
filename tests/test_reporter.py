@@ -76,3 +76,25 @@ def test_all_exporters(tmp_path: Path):
     html_text = html_path.read_text(encoding="utf-8")
     assert "测试品牌官方" in html_text
     assert "命中：开源" in html_text
+
+
+def test_html_escapes_external_text_and_filters_links(tmp_path):
+    report = _sample_report()
+    item = report.results[0]
+    item.candidates[0].display_name = "<b>示例</b>"
+    item.candidates[0].url = "javascript:void(0)"
+    item.profile_url = "file:///example"
+    item.manual_search_url = "data:text/plain,test"
+    html = export_html(report, tmp_path / "out.html").read_text(encoding="utf-8")
+    assert "&lt;b&gt;示例&lt;/b&gt;" in html
+    assert "<b>示例</b>" not in html
+    for url in (item.candidates[0].url, item.profile_url, item.manual_search_url):
+        assert url not in html
+    assert report.results[1].profile_url in html
+
+
+def test_html_keeps_avatars_offline(tmp_path):
+    report = _sample_report()
+    report.results[0].candidates[0].avatar_url = "https://example.org/avatar.png"
+    html = export_html(report, tmp_path / "out.html").read_text(encoding="utf-8")
+    assert "https://example.org/avatar.png" not in html
