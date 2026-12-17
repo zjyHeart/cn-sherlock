@@ -3,6 +3,7 @@ import pytest
 import respx
 
 from cnsherlock.engine import ScanEngine
+from cnsherlock.registry import load_rules
 from cnsherlock.models import CheckStatus, SiteRule, TrackType
 
 
@@ -113,3 +114,29 @@ async def test_chinese_query_skips_ascii_only_direct_site():
 
     assert report.results[0].status == CheckStatus.MANUAL_CHECK
     assert "search.gitee.com" in (report.results[0].manual_search_url or "")
+
+
+@pytest.mark.parametrize("body", ["", "   ", "<html><body><script>init()</script></body></html>"])
+async def test_empty_profiles_need_review(body):
+    rules = load_rules(tracks=[TrackType.DIRECT])
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, text=body))
+    async with httpx.AsyncClient(transport=transport) as client:
+        report = await ScanEngine().scan("demo", rules, client=client)
+    assert report.summary["manual_check"] == len(rules) > 0
+    assert all(not item.candidates and not item.confidence for item in report.results)
+
+
+@pytest.mark.parametrize("extract", [True, False])
+async def test_missing_title_does_not_score_query_as_name(extract):
+    rule = SiteRule(
+        id="demo", name="Demo", track=TrackType.DIRECT,
+        url_template="https://example.org/{query}", extract_bio_meta=extract,
+        found_indicators=["profile"],
+    )
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, text="<p>profile</p>"))
+    async with httpx.AsyncClient(transport=transport) as client:
+        report = await ScanEngine().scan("demo", [rule], client=client)
+    result = report.results[0]
+    assert result.status == CheckStatus.FOUND
+    assert result.candidates[0].display_name == ""
+    assert result.confidence == 55

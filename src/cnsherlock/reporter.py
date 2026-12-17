@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 
 from cnsherlock.models import CheckStatus, STATUS_LABELS, ScanReport
 
@@ -82,13 +83,24 @@ def export_markdown(report: ScanReport, output_path: Path) -> Path:
     return output_path
 
 
+def _is_web_url(url: str | None) -> bool:
+    if not url:
+        return False
+    try:
+        parsed = urlsplit(url)
+        return parsed.scheme in {"https", "http"} and bool(parsed.hostname)
+    except ValueError:
+        return False
+
+
 def export_html(report: ScanReport, output_path: Path) -> Path:
     """渲染单文件离线可交互 HTML 报告页（零外部 CDN 依赖）。"""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
-        autoescape=select_autoescape(["html", "xml"]),
+        autoescape=True,
     )
+    env.tests["web_url"] = _is_web_url
     template = env.get_template("report.html.j2")
     html = template.render(
         report=report,
