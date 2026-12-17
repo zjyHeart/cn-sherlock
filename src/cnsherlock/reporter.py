@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, Template
 
 from cnsherlock.models import CheckStatus, STATUS_LABELS, ScanReport
 
@@ -94,20 +94,27 @@ def _is_web_url(url: str | None) -> bool:
         return False
 
 
-def export_html(report: ScanReport, output_path: Path) -> Path:
-    """渲染单文件离线可交互 HTML 报告页（零外部 CDN 依赖）。"""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+def report_template() -> Template:
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=True,
     )
     env.tests["web_url"] = _is_web_url
-    template = env.get_template("report.html.j2")
-    html = template.render(
+    return env.get_template("report.html.j2")
+
+
+def render_html(report: ScanReport) -> str:
+    return report_template().render(
         report=report,
         report_id=sha256(report.model_dump_json().encode("utf-8")).hexdigest(),
         status_labels={k.value: v for k, v in STATUS_LABELS.items()},
         CheckStatus=CheckStatus,
     )
+
+
+def export_html(report: ScanReport, output_path: Path) -> Path:
+    """渲染单文件离线可交互 HTML 报告页（零外部 CDN 依赖）。"""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    html = render_html(report)
     output_path.write_text(html, encoding="utf-8")
     return output_path

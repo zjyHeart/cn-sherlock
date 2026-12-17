@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 import webbrowser
 from datetime import datetime
@@ -8,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 import typer
+import yaml
 from rich.console import Console
 from rich.prompt import Prompt
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
@@ -17,6 +19,7 @@ from cnsherlock import __version__
 from cnsherlock.engine import ScanEngine, build_report
 from cnsherlock.models import CheckStatus, STATUS_LABELS, TrackType
 from cnsherlock.registry import BUILTIN_RULES_DIR, load_rules, load_rules_from_file
+from cnsherlock.settings import Settings, config_path, load_settings
 from cnsherlock.reporter import export_csv, export_html, export_json, export_markdown
 
 app = typer.Typer(
@@ -35,8 +38,55 @@ STATUS_STYLES: dict[CheckStatus, str] = {
 }
 
 
+def _settings() -> Settings:
+    try:
+        return load_settings()
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        typer.echo(f"配置读取失败 {config_path()}  {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@app.command()
+def doctor() -> None:
+    """检查本地配置、内置规则、模板和输出目录。"""
+    from cnsherlock.web import home_template, history_path
+    from cnsherlock.reporter import report_template
+
+    settings = _settings()
+    typer.echo(f"Python {sys.version.split()[0]} · cn-sherlock {__version__}")
+    typer.echo(f"配置 {config_path()}  超时 {settings.timeout:g} 秒")
+    try:
+        rules = load_rules()
+        if not rules:
+            raise ValueError("缺少内置规则")
+        report_template()
+        home_template()
+        for directory in (settings.report_dir, history_path().parent):
+            parent = directory.resolve()
+            while not parent.exists():
+                parent = parent.parent
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                raise OSError(f"无法写入 {directory}")
+        typer.echo(f"{len(rules)} 条规则，报告与网页模板正常，输出目录 {settings.report_dir.resolve()}")
+    except Exception as exc:
+        typer.echo(f"诊断失败 {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@app.command()
+def web(no_open: bool = typer.Option(False, "--no-open", help="仅显示本机地址")) -> None:
+    """启动本地网页，按 Ctrl+C 停止。"""
+    from cnsherlock.web import serve
+
+    try:
+        serve(_settings(), not no_open)
+    except OSError as exc:
+        typer.echo(f"启动失败 {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
 def _report_path(prefix: str = "report") -> Path:
-    return Path("reports") / f"{prefix}_{datetime.now():%Y%m%d_%H%M%S_%f}.html"
+    return _settings().report_dir / f"{prefix}_{datetime.now():%Y%m%d_%H%M%S_%f}.html"
 
 
 @app.callback(invoke_without_command=True)
@@ -138,7 +188,7 @@ def check(
         False, "--no-live-search", help="关闭轨道 B 在线搜索，仅生成官方直达复核链接（极速模式）"
     ),
     concurrency: int = typer.Option(8, "--concurrency", min=1, max=20, help="轨道 A 并发数（默认 8，温和限流）"),
-    timeout: float = typer.Option(10.0, "--timeout", help="单次请求超时秒数"),
+    timeout: Optional[float] = typer.Option(None, "--timeout", min=0.01, help="单次请求超时秒数"),
     proxy: Optional[str] = typer.Option(None, "--proxy", help="可选 HTTP/SOCKS5 代理地址"),
     html_out: Optional[Path] = typer.Option(None, "--html", help="导出离线可交互 HTML 报告路径"),
     json_out: Optional[Path] = typer.Option(None, "--json", help="导出 JSON 报告路径"),
@@ -176,7 +226,7 @@ def check(
         console.print(f"辅助消歧词：[yellow]{'、'.join(keyword)}[/yellow]")
 
     engine = ScanEngine(
-        timeout=timeout,
+        timeout=timeout if timeout is not None else _settings().timeout,
         max_concurrency=concurrency,
         search_provider=search_provider,
         enable_live_search=not no_live_search,

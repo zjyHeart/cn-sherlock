@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cn-sherlock · 品牌查重与隐私自查</title>
+<link rel="icon" href="data:,">
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; background:#f4f7fb; color:#142a45; font:16px/1.6 system-ui,sans-serif}
+  main {width:min(92%,720px); margin:6vh auto}
+  header, .line {display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  header {font-weight:700; color:#2252bb}
+  h1 {font-size:clamp(24px,5vw,34px); margin:36px 0 18px}
+  h2 {font-size:19px; margin:36px 0 12px}
+  small,time {color:#53667f; font-size:14px; font-weight:400}
+  .panel {background:white; padding:clamp(18px,4vw,32px); border:1px solid #dae3f0; border-radius:18px; box-shadow:0 6px 18px #092d5e08}
+  input,button {font:inherit; accent-color:#2259ce}
+  input[type=text] {width:100%; margin-top:8px; border:1px solid #a3b4cb; padding:12px 15px; border-radius:9px}
+  fieldset {padding:0; border:0; margin:22px 0}
+  fieldset label {display:block; padding:7px 0; cursor:pointer}
+  label small {display:block; margin-left:27px}
+  button {cursor:pointer; border:0; border-radius:9px; background:#2055c8; color:white; padding:11px 24px}
+  button:disabled {opacity:.65}
+  a {color:#2055c8; overflow-wrap:anywhere}
+  .history {border-bottom:1px solid #d4dfef; padding:12px 0}
+  .history button {background:transparent; color:#9c3542; padding:6px}
+  .history a {flex:1; min-width:110px}
+</style>
+</head>
+<body><main>
+<header>cn-sherlock <small>本机工作区</small></header>
+<h1>品牌查重与隐私自查</h1>
+<form class="panel" method="post" action="/check" autocomplete="off">
+  <label>用户名、昵称或品牌名称<input type="text" name="query" required maxlength="128" pattern=".*\S.*" placeholder="输入自己的名称"></label>
+  <fieldset><legend>检查方式</legend>
+    <label><input type="radio" name="mode" value="offline" checked> 本地复核清单<small>离线生成官方搜索链接，点击后访问对应平台</small></label>
+    <label><input type="radio" name="mode" value="direct"> 公开主页与复核清单<small>将名称发给支持直连的平台</small></label>
+    <label><input type="radio" name="mode" value="live"> 公开主页与在线搜索<small>将名称发给直连平台和 Bing</small></label>
+  </fieldset>
+  <div class="line"><label><input type="checkbox" name="save"> 保存到本机历史</label><button>生成报告</button></div>
+</form>
+<h2>本机历史</h2>
+{% for id, name, created in rows %}
+<div class="history line"><a href="/report/{{ id }}">{{ name }}</a><time>{{ created }}</time>
+<form method="post" action="/remove" onsubmit="return confirm('确认移除这条本机历史？')">
+<input type="hidden" name="id" value="{{ id }}"><button>移除</button></form></div>
+{% else %}<small>暂无已保存的报告</small>{% endfor %}
+</main>
+<script>
+const form = document.querySelector('.panel');
+const submit = form.querySelector('button');
+form.onsubmit = () => { submit.disabled = true; submit.textContent = '正在生成…'; };
+window.onpageshow = () => { submit.disabled = false; submit.textContent = '生成报告'; };
+</script>
+</body></html>

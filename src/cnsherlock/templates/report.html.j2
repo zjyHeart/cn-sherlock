@@ -234,14 +234,28 @@
       .card-head { flex-wrap: wrap; }
       .search-input, .select-input { max-width: 100%; min-width: 0; }
     }
+    .print-note { display: none; }
+    @media print {
+      .toolbar, .review, .title-row button, .actions, .note, .row-head, #home { display: none !important; }
+      .print-note { display: block; white-space: pre-wrap; }
+      .grid, .rows .card, .rows .cand-list { display: block; }
+      .card { break-inside: avoid; margin: 10px 0; }
+      * { background: white !important; color: black !important; box-shadow: none !important; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
+      <a id="home" hidden href="/">返回本机首页</a>
       <div class="title-row">
         <h1>cn-sherlock 查重与自查报告 <span class="query-pill">{{ report.query }}</span></h1>
-        <button class="tab-btn" id="theme">深色模式</button>
+        <div class="actions">
+          <button class="tab-btn" id="download">下载 HTML</button>
+          <button class="tab-btn" id="summary">导出脱敏汇总</button>
+          <button class="tab-btn" onclick="window.print()">打印 / PDF</button>
+          <button class="tab-btn" id="theme">深色模式</button>
+        </div>
       </div>
       <div class="meta">
         <span>生成时间：{{ report.generated_at }}</span>
@@ -332,6 +346,7 @@
         {% endif %}
 
         <textarea class="note search-input" rows="2" placeholder="添加核验备注" aria-label="{{ r.site_name }} 备注"></textarea>
+        <div class="print-note"></div>
         <div class="card-foot">
           <div class="actions">
             {% if r.profile_url is web_url %}
@@ -418,14 +433,28 @@
       byId("notice").textContent = "有未导出的更改";
       if (event.target.type === "checkbox") applyFilters();
     };
+    const original = "<!doctype html>" + document.documentElement.outerHTML;
+    byId("home").hidden = location.hostname !== "127.0.0.1";
+    window.onbeforeprint = () => {
+      for (const {card, note} of reviews) card.querySelector(".print-note").textContent = note.value;
+    };
+    function download(name, content, type) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([content], {type}));
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+    byId("summary").onclick = () => {
+      const lines = ["cn-sherlock · 脱敏汇总", {% if report.interrupted %}"仅含已完成项",{% endif %}
+        ...Array.from(document.querySelectorAll(".kpi"), item => item.querySelector(".label").textContent + "  " + item.querySelector(".value").textContent)];
+      download("summary.txt", lines.join("\n"), "text/plain;charset=utf-8");
+    };
+    byId("download").onclick = () => download("report.html", original, "text/html;charset=utf-8");
     byId("save").onclick = () => {
       const items = reviews.map(({site, check, note}) => ({site, verified: check.checked, note: note.value}));
       const json = JSON.stringify({report: grid.dataset.report, items});
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([json], {type: "application/json"}));
-      link.download = "review-" + grid.dataset.report.slice(0, 10) + ".json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      download("review-" + grid.dataset.report.slice(0, 10) + ".json", json, "application/json");
       dirty = false;
       byId("notice").textContent = "已请求下载，请保留 JSON 文件";
     };
